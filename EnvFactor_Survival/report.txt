@@ -1,0 +1,47 @@
+title: "Environmental Factors & Wildlife Survival — Report"
+output: html_document
+params:
+  datafile: "data/sample_data.csv"
+
+
+
+[R code block begins]
+ setup, include=FALSE}
+knitr::opts_chunk$set(echo=TRUE, warning=FALSE, message=FALSE)
+library(dplyr); library(psych); library(survival); library(survminer); library(ggplot2)
+dat <- read.csv(params$datafile)
+
+[R code block ends]
+
+
+ Overview
+
+This report runs factor analysis on environmental covariates and fits survival models using factor scores.
+
+ Factor Analysis
+
+
+[R code block begins]
+ fa}
+env_vars <- dat %>% select(mean_temp,temp_var,precip,ndvi,forest_cover,edge_density,human_pop,road_density,elevation)
+env_scaled <- scale(env_vars)
+fa_res <- psych::fa(env_scaled, nfactors = 3, rotate = "oblimin", fm = "minres")
+print(fa_res, digits=2, sort=TRUE)
+
+[R code block ends]
+
+
+ Survival Analysis
+
+
+[R code block begins]
+ surv}
+fscores <- as.data.frame(fa_res$scores)
+names(fscores) <- paste0("F",1:ncol(fscores))
+dat2 <- bind_cols(dat, fscores)
+cox_mod <- coxph(Surv(time,event) ~ F1 + F2 + F3 + protected, data = dat2)
+print(summary(cox_mod))
+ggsurv <- survfit(Surv(time,event) ~ ntile(F1,4), data = dat2)
+survminer::ggsurvplot(ggsurv, data = dat2, pval=TRUE, risk.table=TRUE)
+
+[R code block ends]

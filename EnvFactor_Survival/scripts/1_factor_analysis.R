@@ -1,0 +1,13 @@
+# scripts/1_factor_analysis.R
+library(psych); library(dplyr)
+dat <- read.csv("data/sample_data.csv")
+env_vars <- dat %>% select(mean_temp,temp_var,precip,ndvi,forest_cover,edge_density,human_pop,road_density,elevation)
+env_scaled <- scale(env_vars)
+fa.parallel(env_scaled, fa="fa", n.iter=100)
+fa_res <- fa(env_scaled, nfactors=3, rotate="oblimin", fm="minres")
+print(fa_res, digits=2, sort=TRUE)
+fscores <- as.data.frame(fa_res$scores)
+names(fscores) <- paste0("F",1:ncol(fscores))
+dat2 <- cbind(dat, fscores)
+write.csv(dat2, "data/with_factors.csv", row.names = FALSE)
+message("Factor scores saved to data/with_factors.csv")
